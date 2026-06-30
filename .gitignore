@@ -1,0 +1,74 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# IDEs / editores
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+backend/storage/logs/*.log
+
+# Composer / PHP
+/vendor/
+backend/vendor/
+composer.phar
+backend/composer.phar
+
+# Laravel
+backend/bootstrap/cache/*.php
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/private/*
+backend/storage/app/public/*
+backend/public/storage
+backend/.phpunit.result.cache
+
+# Preservar estrutura de diretórios do Laravel, se houver .gitignore interno
+!backend/storage/framework/cache/.gitignore
+!backend/storage/framework/sessions/.gitignore
+!backend/storage/framework/views/.gitignore
+!backend/storage/app/private/.gitignore
+!backend/storage/app/public/.gitignore
+
+# Node / Frontend
+/node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# Testes / cobertura
+coverage/
+.phpunit.result.cache
+
+# Docker / arquivos temporários
+*.pid
+*.seed
+*.pid.lock
+
+# Build / cache genérico
+.cache/
+tmp/
+temp/

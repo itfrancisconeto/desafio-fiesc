@@ -1,0 +1,224 @@
+openapi: 3.0.3
+info:
+  title: FIESC Agenda API
+  version: 1.0.0
+  description: API para gerenciamento de usuários, disponibilidades e agendamentos.
+servers:
+  - url: http://localhost:8000/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, example: admin@fiesc.local }
+        password: { type: string, example: password123 }
+    UserRequest:
+      type: object
+      required: [name, email, password, password_confirmation]
+      properties:
+        name: { type: string, example: Maria Silva }
+        email: { type: string, example: maria@fiesc.local }
+        password: { type: string, example: password123 }
+        password_confirmation: { type: string, example: password123 }
+        is_admin: { type: boolean, example: false }
+    AvailabilityRequest:
+      type: object
+      required: [attendant_id, day_of_week, start_time, end_time, active]
+      properties:
+        attendant_id: { type: integer, example: 2 }
+        day_of_week: { type: integer, description: 0=domingo, 1=segunda, ..., 6=sábado, example: 1 }
+        start_time: { type: string, example: "08:00" }
+        end_time: { type: string, example: "12:00" }
+        active: { type: boolean, example: true }
+    AppointmentRequest:
+      type: object
+      required: [attendant_id, date, time, client_name]
+      properties:
+        attendant_id: { type: integer, example: 2 }
+        date: { type: string, example: "2026-06-29" }
+        time: { type: string, example: "08:30" }
+        client_name: { type: string, example: Cliente Exemplo }
+        client_email: { type: string, example: cliente@example.com }
+        notes: { type: string, example: Primeiro atendimento }
+paths:
+  /login:
+    post:
+      security: []
+      summary: Autentica usuário e retorna JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Login realizado }
+        '401': { description: Credenciais inválidas }
+  /me:
+    get:
+      summary: Retorna usuário autenticado.
+      responses:
+        '200': { description: Usuário autenticado }
+        '401': { description: Não autenticado }
+  /users:
+    get:
+      summary: Lista usuários com paginação e filtros por nome/perfil.
+      parameters:
+        - in: query
+          name: name
+          schema: { type: string }
+        - in: query
+          name: role
+          schema: { type: string, enum: [admin, attendant] }
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      summary: Cria usuário. Apenas administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserRequest' }
+      responses:
+        '201': { description: Criado }
+        '403': { description: Acesso negado }
+        '422': { description: Dados inválidos }
+  /users/{id}:
+    get:
+      summary: Consulta usuário.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Usuário }
+        '404': { description: Não encontrado }
+    put:
+      summary: Edita nome e perfil. Atendente só pode editar o próprio nome.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, example: Maria Atualizada }
+                is_admin: { type: boolean, example: false }
+      responses:
+        '200': { description: Atualizado }
+        '403': { description: Acesso negado }
+    delete:
+      summary: Exclui usuário. Apenas administrador.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: Excluído }
+        '403': { description: Acesso negado }
+  /attendants:
+    get:
+      summary: Lista usuários atendentes.
+      responses:
+        '200': { description: Lista de atendentes }
+  /availabilities:
+    get:
+      summary: Lista disponibilidades.
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      summary: Cria disponibilidade. Apenas administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityRequest' }
+      responses:
+        '201': { description: Criado }
+        '422': { description: Dados inválidos }
+  /availabilities/{id}:
+    put:
+      summary: Atualiza disponibilidade. Apenas administrador.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityRequest' }
+      responses:
+        '200': { description: Atualizado }
+    delete:
+      summary: Remove disponibilidade. Apenas administrador.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: Removido }
+  /appointments:
+    get:
+      summary: Lista agendamentos com filtros por data, atendente e cliente.
+      parameters:
+        - in: query
+          name: date
+          schema: { type: string, example: "2026-06-29" }
+        - in: query
+          name: client_name
+          schema: { type: string }
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      summary: Cria agendamento validando disponibilidade.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppointmentRequest' }
+      responses:
+        '201': { description: Criado }
+        '422': { description: Horário indisponível ou dados inválidos }
+  /appointments/available-slots:
+    get:
+      summary: Retorna horários disponíveis para atendente/data.
+      parameters:
+        - in: query
+          name: attendant_id
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, example: "2026-06-29" }
+      responses:
+        '200': { description: Horários disponíveis }
+  /appointments/{id}/cancel:
+    patch:
+      summary: Cancela agendamento.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Cancelado }
+        '403': { description: Acesso negado }

@@ -1,0 +1,73 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: fiesc_mysql
+    environment:
+      MYSQL_DATABASE: fiesc
+      MYSQL_USER: fiesc
+      MYSQL_PASSWORD: fiesc
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+    container_name: fiesc_backend
+    working_dir: /var/www/html
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/app:/var/www/html/app
+      - ./backend/bootstrap:/var/www/html/bootstrap
+      - ./backend/config:/var/www/html/config
+      - ./backend/database:/var/www/html/database
+      - ./backend/public:/var/www/html/public
+      - ./backend/resources:/var/www/html/resources
+      - ./backend/routes:/var/www/html/routes
+      - ./backend/storage:/var/www/html/storage
+      - ./backend/tests:/var/www/html/tests
+      - ./backend/.env:/var/www/html/.env
+      - ./backend/phpunit.xml:/var/www/html/phpunit.xml
+      - ./backend/artisan:/var/www/html/artisan
+      - ./backend/docker:/var/www/html/docker
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: sh ./docker/entrypoint.sh
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8000/api/health\") === false ? 1 : 0);'"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: fiesc_frontend
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    depends_on:
+      - backend
+    command: sh ./docker/entrypoint.sh
+
+volumes:
+  mysql_data:
+  frontend_node_modules:
